@@ -1,0 +1,43 @@
+services:
+  monitor:
+    build: .
+    env_file: .env
+    environment:
+      LIFECYCLE_BACKEND: noop
+    ports: ["127.0.0.1:5000:5000"]
+    volumes: ["monitor_data:/srv/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [deception_net, mgmt]
+    restart: unless-stopped
+
+  decoy:
+    build: ./decoys
+    image: decoyx-decoy
+    container_name: decoyx-decoy
+    env_file: .env
+    environment:
+      MONITOR_URL: "http://monitor:5000/api/ingest"
+    depends_on:
+      monitor:
+        condition: service_healthy
+    ports: ["8080:8080"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 0.5
+    networks: [exposed, deception_net]
+    restart: unless-stopped
+
+networks:
+  deception_net: { name: decoyx_deception_net, internal: true }
+  exposed: { name: decoyx_exposed }
+  mgmt: {}
+
+volumes:
+  monitor_data:

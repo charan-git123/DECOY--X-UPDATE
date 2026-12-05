@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in - DECOY-X</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<script src="{{ url_for('static', filename='login.js') }}" defer></script>
+</head>
+<body class="login-body">
+<main>
+  <form id="login" class="login-card" novalidate aria-describedby="login-error">
+    <h1>DECOY-X</h1>
+    <p>Sign in to the security console</p>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+    <div id="login-error" class="login-error" role="alert"></div>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DECOY-X security console</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+</head>
+<body>
+<a href="#content" class="skip-link">Skip to main content</a>
+
+<header class="topbar">
+  <h1>DECOY-X</h1>
+  <nav aria-label="Dashboard sections">
+    <div class="tablist" role="tablist" aria-label="Dashboard sections">
+      <button type="button" role="tab" id="tab-monitor" aria-controls="t-monitor" aria-selected="true">Monitor</button>
+      <button type="button" role="tab" id="tab-tokens" aria-controls="t-tokens" aria-selected="false" tabindex="-1">Canary tokens</button>
+      <button type="button" role="tab" id="tab-identity" aria-controls="t-identity" aria-selected="false" tabindex="-1">Identity deception</button>
+      <button type="button" role="tab" id="tab-fleet" aria-controls="t-fleet" aria-selected="false" tabindex="-1">Fleet and integrations</button>
+    </div>
+  </nav>
+  <div class="right">
+    <span id="who"></span>
+    <div class="demo admin-only" hidden>
+      <label for="scn">Demo scenario</label>
+      <select id="scn">
+        <option value="bot">Automated bot</option>
+        <option value="operator">Human operator</option>
+      </select>
+      <button type="button" id="sim">Run safe demo</button>
+    </div>
+    <span class="live"><span class="dot" id="dot" aria-hidden="true"></span><span id="live">Connecting</span></span>
+    <button type="button" class="ghost" id="out">Sign out</button>
+  </div>
+</header>
+
+<div id="status" class="sr-only" role="status" aria-live="polite"></div>
+<div id="error" class="banner" role="alert" hidden></div>
+
+<main id="content" tabindex="-1">
+  <section id="t-monitor" class="monitor" role="tabpanel" aria-labelledby="tab-monitor">
+    <ul class="kpis" id="kpis" aria-label="Key figures"></ul>
+    <div>
+      <section class="panel" aria-labelledby="h-feed">
+        <h2 id="h-feed">Live event feed</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Live event feed table">
+          <table>
+            <caption class="sr-only">Most recent events, newest first</caption>
+            <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Source</th><th scope="col">Asset</th><th scope="col">Type</th><th scope="col">Score</th><th scope="col">Severity</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody id="feed"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="feedEmpty">No events yet. Run the safe demo or visit the decoy on port 8080.</p>
+      </section>
+      <section class="panel" id="detail" aria-labelledby="h-detail" tabindex="-1">
+        <h2 id="h-detail">Incident detail</h2>
+        <p class="empty">Select an event to see the attacker profile, threat intel, score breakdown and session replay.</p>
+      </section>
+    </div>
+    <aside aria-label="Summary">
+      <section class="panel" aria-labelledby="h-recs"><h2 id="h-recs">Block recommendations (administrator review)</h2><div id="recs"></div></section>
+      <section class="panel" aria-labelledby="h-sev"><h2 id="h-sev">Severity</h2><ul class="bars" id="sev"></ul></section>
+      <section class="panel" aria-labelledby="h-tl"><h2 id="h-tl">Events per minute</h2><div class="tl" id="tl" role="img" aria-label="No events yet"></div></section>
+      <section class="panel" aria-labelledby="h-top"><h2 id="h-top">Top sources</h2><ol class="top" id="top"></ol></section>
+    </aside>
+  </section>
+
+  <section id="t-tokens" class="single" role="tabpanel" aria-labelledby="tab-tokens" hidden>
+    <section class="panel admin-only" aria-labelledby="h-tmake" hidden>
+      <h2 id="h-tmake">Generate a canary token</h2>
+      <form id="tform" class="acts">
+        <div class="field"><label for="tk">Token type</label>
+          <select id="tk">
+            <option value="web">Web beacon URL</option>
+            <option value="apikey">Fake API key</option>
+            <option value="docx">Word document</option>
+            <option value="pdf">PDF</option>
+          </select>
+        </div>
+        <div class="field"><label for="tlabel">Label</label><input id="tlabel" placeholder="e.g. Q4 finance review" size="30" maxlength="80" required></div>
+        <button type="submit">Create token</button>
+      </form>
+      <p class="mut">Word and PDF tokens phone home when opened, but Protected View or a reader prompt may block that. Web and API-key tokens are the most reliable. Set PUBLIC_BASE_URL to an address reachable from outside your network.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-toks">
+      <h2 id="h-toks">Your tokens</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tokens table"><table>
+        <thead><tr><th scope="col">Label</th><th scope="col">Type</th><th scope="col">Hits</th><th scope="col">Last hit (UTC)</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="tokrows"></tbody>
+      </table></div>
+    </section>
+  </section>
+
+  <section id="t-identity" class="single" role="tabpanel" aria-labelledby="tab-identity" hidden>
+    <section class="panel" aria-labelledby="h-honey">
+      <h2 id="h-honey">Honey users</h2>
+      <p class="mut">Any login attempt using one of these names, on the decoy or reported from Active Directory, raises a critical alert.</p>
+      <form id="hform" class="acts admin-only" hidden>
+        <div class="field"><label for="hu">Username</label><input id="hu" placeholder="e.g. svc-backup-admin" maxlength="40" pattern="[A-Za-z0-9._\-]{3,40}" required></div>
+        <div class="field"><label for="hn">Note (optional)</label><input id="hn" maxlength="120"></div>
+        <button type="submit">Add honey user</button>
+      </form>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Honey users table"><table>
+        <thead><tr><th scope="col">Username</th><th scope="col">Note</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="hrows"></tbody>
+      </table></div>
+    </section>
+    <section class="panel" aria-labelledby="h-ad">
+      <h2 id="h-ad">Connect real Active Directory</h2>
+      <pre>1. Create an enabled account such as svc-backup-admin with a long random password and no real privileges.
+2. Audit logon and Kerberos events on your domain controllers (4625, 4624, 4768, 4769, 4776).
+3. Forward events for that account to:  POST /api/ingest/ad   header X-Ingest-Key
+   body {"event_id":4625,"target_user":"CORP\\svc-backup-admin","source_ip":"10.0.0.5","host":"DC01"}</pre>
+    </section>
+  </section>
+
+  <section id="t-fleet" class="single" role="tabpanel" aria-labelledby="tab-fleet" hidden>
+    <section class="panel" aria-labelledby="h-fleet">
+      <h2 id="h-fleet">Decoy fleet</h2>
+      <div class="acts"><button type="button" class="admin-only" id="rebuild" hidden>Burn and rebuild decoy now</button><span class="mut" id="backend"></span></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Decoy fleet table"><table>
+        <thead><tr><th scope="col">#</th><th scope="col">Status</th><th scope="col">Seed</th><th scope="col">IP</th><th scope="col">Created (UTC)</th><th scope="col">Why replaced</th></tr></thead>
+        <tbody id="drows"></tbody>
+      </table></div>
+    </section>
+    <section class="panel" aria-labelledby="h-integ">
+      <h2 id="h-integ">Integrations</h2>
+      <ul class="chips" id="integ"></ul>
+    </section>
+    <section class="panel admin-only" aria-labelledby="h-users" hidden>
+      <h2 id="h-users">Team accounts</h2>
+      <form id="uform" class="acts">
+        <div class="field"><label for="uname">Username</label><input id="uname" maxlength="64" autocomplete="off" pattern="[A-Za-z0-9._\-]{3,64}" required></div>
+        <div class="field"><label for="upw">Password (10+ characters)</label><input id="upw" type="password" minlength="10" autocomplete="new-password" required></div>
+        <div class="field"><label for="urole">Role</label>
+          <select id="urole"><option value="analyst">Analyst (read-only)</option><option value="admin">Admin</option></select>
+        </div>
+        <button type="submit">Add account</button>
+      </form>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Team accounts table"><table>
+        <thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Created (UTC)</th></tr></thead>
+        <tbody id="urows"></tbody>
+      </table></div>
+    </section>
+  </section>
+</main>
+</body>
+</html>
